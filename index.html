@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PromptPolish — turn messy coding prompts into clear specs</title>
+  <meta name="description" content="Free prompt polisher for coding tasks. Paste a rough prompt, get a structured spec (Role, Goal, Constraints, Inputs/Outputs, Examples)." />
+  <meta name="robots" content="index,follow" />
+
+  <meta property="og:title" content="PromptPolish" />
+  <meta property="og:description" content="Paste a rough prompt → get a clean, structured prompt for coding tasks." />
+  <meta property="og:type" content="website" />
+
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121a33; --text:#e8ecff; --muted:#a9b2d6; --line:#26315e;
+      --accent:#7aa2ff; --accent2:#6ee7b7; --danger:#fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:var(--sans); background:radial-gradient(1200px 800px at 20% 10%, #18255c 0%, rgba(24,37,92,0) 60%), var(--bg); color:var(--text);}
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{max-width:1100px; margin:0 auto; padding:32px 18px 60px;}
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px;}
+    .brand{display:flex; align-items:center; gap:10px;}
+    .logo{width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, var(--accent), var(--accent2));}
+    .title{font-weight:750; letter-spacing:0.2px}
+    .pill{font-size:12px; color:var(--muted); border:1px solid var(--line); padding:6px 10px; border-radius:999px}
+
+    .hero{display:grid; grid-template-columns: 1.2fr 0.8fr; gap:18px; align-items:stretch; margin:18px 0 22px;}
+    @media (max-width: 980px){.hero{grid-template-columns:1fr;}}
+
+    .card{background:rgba(18,26,51,0.72); border:1px solid var(--line); border-radius:16px; padding:18px; backdrop-filter: blur(8px);}
+    .card h1{margin:0 0 10px; font-size:34px; line-height:1.15}
+    .card p{margin:0; color:var(--muted); line-height:1.55}
+
+    .ctaRow{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    button,.btn{cursor:pointer; border:1px solid var(--line); background:#0f1733; color:var(--text); border-radius:12px; padding:10px 12px; font-weight:650}
+    button:hover,.btn:hover{border-color:#3c4aa0}
+    .btnPrimary{background:linear-gradient(135deg, rgba(122,162,255,0.18), rgba(110,231,183,0.12)); border-color:#3c4aa0}
+
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr;}}
+
+    textarea{width:100%; min-height:260px; resize:vertical; border-radius:14px; padding:12px; border:1px solid var(--line); background:#0b1330; color:var(--text); font-family:var(--mono); font-size:13px; line-height:1.5}
+
+    .toolbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 0}
+    .toolbar .left{display:flex; gap:8px; flex-wrap:wrap}
+    .hint{color:var(--muted); font-size:12px}
+    .toast{display:none; margin-top:10px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); color:var(--muted)}
+    .toast.ok{display:block; border-color:rgba(110,231,183,0.35)}
+    .toast.err{display:block; border-color:rgba(251,113,133,0.35); color:#ffd0d8}
+
+    .section{margin-top:18px}
+    .section h2{margin:0 0 8px; font-size:16px}
+    ul{margin:8px 0 0 18px; color:var(--muted); line-height:1.6}
+
+    footer{margin-top:34px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .mono{font-family:var(--mono)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <div class="title">PromptPolish</div>
+          <div class="pill">Free · No login · Client-side</div>
+        </div>
+      </div>
+      <a class="btn btnPrimary" id="starBtn" href="#" target="_blank" rel="noreferrer">Star on GitHub</a>
+    </header>
+
+    <div class="hero">
+      <div class="card">
+        <h1>Turn messy coding prompts into clear specs.</h1>
+        <p>Paste what you actually want. Get a structured prompt: <span class="mono">Role → Goal → Constraints → Inputs/Outputs → Examples</span>.
+        Works great for bug fixes, feature builds, and SEO/content tasks.</p>
+        <div class="ctaRow">
+          <button id="polishBtn" class="btnPrimary">Polish prompt</button>
+          <button id="copyBtn">Copy output</button>
+          <button id="clearBtn">Clear</button>
+        </div>
+        <div id="toast" class="toast"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 8px; font-size:16px;">Presets</h2>
+        <p style="margin:0 0 12px;">Click one to load a sample prompt, then polish it.</p>
+        <div class="ctaRow" style="margin-top:0">
+          <button data-preset="bug">Bug fix</button>
+          <button data-preset="feature">Build feature</button>
+          <button data-preset="seo">Write SEO page</button>
+        </div>
+        <div class="section">
+          <h2>How it helps</h2>
+          <ul>
+            <li>Reduces back-and-forth with AI agents.</li>
+            <li>Makes constraints explicit (env, stack, output format).</li>
+            <li>Improves reproducibility for coding workflows.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin:0 0 8px; font-size:16px;">Input (rough)</h2>
+        <textarea id="input" placeholder="Example: fix my login bug. I use Next.js and Prisma. It fails sometimes. Make it work."></textarea>
+        <div class="toolbar">
+          <div class="left">
+            <span class="hint">Tip: include stack, constraints, and what counts as done.</span>
+          </div>
+          <div class="hint" id="counts"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px; font-size:16px;">Output (polished)</h2>
+        <textarea id="output" readonly placeholder="Your structured prompt will appear here."></textarea>
+        <div class="toolbar">
+          <div class="left">
+            <span class="hint">Client-side formatter. Tomorrow we can add an LLM-powered mode.</span>
+          </div>
+          <div class="hint">v0.1</div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div>Built for fast shipping. If you want the LLM-powered version, tell me your preferred model + budget.</div>
+      <div class="mono">prompt.lingyicai.xyz</div>
+    </footer>
+  </div>
+
+<script>
+  // TODO: replace with your real repo URL once created
+  const GITHUB_REPO_URL = "https://github.com/lingyicaiai/promptpolish";
+  document.getElementById('starBtn').href = GITHUB_REPO_URL;
+
+  const $ = (id) => document.getElementById(id);
+  const input = $('input');
+  const output = $('output');
+  const toast = $('toast');
+  const counts = $('counts');
+
+  function showToast(msg, kind='ok'){
+    toast.className = 'toast ' + (kind === 'err' ? 'err' : 'ok');
+    toast.textContent = msg;
+    setTimeout(() => { toast.className = 'toast'; toast.textContent=''; }, 2200);
+  }
+
+  function wordCount(s){
+    return (s || '').trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  function updateCounts(){
+    counts.textContent = `${input.value.length} chars · ${wordCount(input.value)} words`;
+  }
+  input.addEventListener('input', updateCounts);
+  updateCounts();
+
+  const presets = {
+    bug: `I'm building a Next.js app. Login sometimes fails with a 401 after refresh.\n\nStack: Next.js, NextAuth, Prisma, Postgres\n\nPlease debug and propose a fix. Also explain the root cause and add tests.`,
+    feature: `Build a small web tool that converts a raw prompt into a structured spec.\n\nRequirements:\n- single page\n- copy button\n- good SEO meta tags\n- deploy on Vercel\n\nReturn: complete code + steps to deploy.`,
+    seo: `Write an SEO landing page for a tool called "PromptPolish".\n\nAudience: indie developers\nKeywords: prompt polisher, structured prompt, coding prompt template\n\nInclude: headline, features, FAQ, examples, and a strong CTA.`
+  };
+
+  document.querySelectorAll('button[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-preset');
+      input.value = presets[key] || '';
+      updateCounts();
+      showToast('Preset loaded');
+    });
+  });
+
+  function polish(raw){
+    const text = (raw || '').trim();
+    if(!text) return '';
+
+    // Basic heuristics: keep original, add structure around it.
+    return [
+`ROLE
+You are a senior software engineer and technical writer.
+
+GOAL
+Turn the user's request into an unambiguous, executable plan (and code when applicable).
+
+USER REQUEST (verbatim)
+${text}
+
+CONSTRAINTS
+- Ask clarifying questions only if required to avoid wrong implementation.
+- Be explicit about assumptions.
+- Prefer small, safe changes; avoid breaking existing behavior.
+- Output must be copy-pastable.
+
+INPUTS
+- Project context: (stack, repo, constraints) if provided above.
+
+OUTPUT FORMAT
+1) Short summary (1-3 lines)
+2) Plan (bullets)
+3) Implementation (code or pseudocode)
+4) Edge cases + tests
+5) If blocked: exact missing info needed
+
+EXAMPLES
+- If user says "fix login bug": propose diagnosis steps, likely causes, and a minimal patch.
+- If user says "build a page": return a runnable file tree and deployment steps.
+`].join('');
+  }
+
+  $('polishBtn').addEventListener('click', () => {
+    const raw = input.value;
+    const res = polish(raw);
+    if(!res){
+      showToast('Paste something first', 'err');
+      return;
+    }
+    output.value = res;
+    showToast('Polished');
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    if(!output.value.trim()){
+      showToast('Nothing to copy', 'err');
+      return;
+    }
+    try{
+      await navigator.clipboard.writeText(output.value);
+      showToast('Copied to clipboard');
+    } catch (e) {
+      // fallback
+      output.select();
+      document.execCommand('copy');
+      showToast('Copied');
+    }
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+    updateCounts();
+    showToast('Cleared');
+  });
+</script>
+</body>
+</html>
