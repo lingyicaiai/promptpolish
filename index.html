@@ -145,9 +145,26 @@
   </div>
 
 <script>
-  // TODO: replace with your real repo URL once created
   const GITHUB_REPO_URL = "https://github.com/lingyicaiai/promptpolish";
-  document.getElementById('starBtn').href = GITHUB_REPO_URL;
+  const starBtn = document.getElementById('starBtn');
+  starBtn.href = GITHUB_REPO_URL;
+
+  // --- Analytics helpers ---
+  function trackEvent(name, params={}){
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', name, params);
+      }
+    } catch (_) {}
+  }
+
+  // Conversion candidate: user clicks GitHub / contact CTA
+  starBtn.addEventListener('click', () => {
+    trackEvent('github_contact_click', {
+      link_url: GITHUB_REPO_URL,
+      link_text: (starBtn.textContent || '').trim(),
+    });
+  });
 
   const $ = (id) => document.getElementById(id);
   const input = $('input');
